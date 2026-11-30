@@ -74,39 +74,6 @@ export function StaffPanel({ st, setSt, open = false }: { st: Settings; setSt: D
             <span className="small">次の1枚の当たり確率：{(prob * 100).toFixed(1)}%</span>
           </div>
 
-          <h3>裏面に載せるAIのコツ</h3>
-          <p className="small">チェックしたコツの中から、1枚につき3つを裏面に印刷します。</p>
-          <div className="srow">
-            <label>
-              選び方
-              <select value={st.tipMode} onChange={(e) => setSt((s) => ({ ...s, tipMode: e.target.value === "fixed" ? "fixed" : "random" }))}>
-                <option value="random">ランダム（毎回ちがう3つ）</option>
-                <option value="fixed">固定（チェックした上から3つ）</option>
-              </select>
-            </label>
-            <button className="ghost" type="button" onClick={() => setSt((s) => ({ ...s, tips: TIPS.map((_, i) => i) }))}>
-              すべて選ぶ
-            </button>
-            <button className="ghost" type="button" onClick={() => setSt((s) => ({ ...s, tips: [0, 1, 2] }))}>
-              基本の3つだけ
-            </button>
-            {st.tips.length < 3 ? (
-              <span className="warn">あと{3 - st.tips.length}つ選んでください（足りない分は基本のコツを使います）</span>
-            ) : (
-              <span className="small">{st.tips.length}個から選択</span>
-            )}
-          </div>
-          <ul className="tips">
-            {TIPS.map((t, i) => (
-              <li key={t}>
-                <label>
-                  <input type="checkbox" checked={st.tips.includes(i)} onChange={(e) => toggleTip(i, e.target.checked)} />
-                  {t}
-                </label>
-              </li>
-            ))}
-          </ul>
-
           <h3>職種リスト</h3>
           <p className="small">1行に1職種。欄の外をタップすると、プルダウンに反映されます（「回答しない」は自動で付きます）。</p>
           <textarea
