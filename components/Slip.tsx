@@ -173,7 +173,7 @@ export function SlipEmpty({ text }: { text: string }) {
 }
 
 /** Black-and-white layout for an 80 mm thermal printer; only shown when printing. */
-export function PrintSlip({ data, qr }: { data: SlipData | null; qr: string }) {
+export function PrintSlip({ data }: { data: SlipData | null }) {
   const { lang, t } = useLang();
   const no = useNo();
   if (!data) return null;
@@ -193,19 +193,9 @@ export function PrintSlip({ data, qr }: { data: SlipData | null; qr: string }) {
       ))}
       {data.win && <p className="p-win">{en ? "★ WIN ★ You won a mug! Show this slip to a staff member" : "★ 当たり ★ マグカップ当選！この紙をスタッフにお見せください"}</p>}
       <hr />
-      <p className="p-h">{t("AIのしくみ")}：{t("AIへの指示文（プロンプト）")}</p>
-      <pre className="p-pre">{shortPrompt(promptFor(data, lang), lang)}</pre>
-      <p className="p-h">{t("AIを仕事で使うコツ")}</p>
-      {data.tips.map((tip) => (
-        <p key={tip} className="p-item">
-          ・{t(tip)}
-        </p>
-      ))}
-      <hr />
       <p className="p-item">
         {t("相談窓口")}：{t("IT統括部 アプリケーションサポート")}
       </p>
-      {qr && <img src={qr} alt="" className="p-qr" />}
       <p className="p-foot">IT Connect Fes 2026</p>
     </div>
   );

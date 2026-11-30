@@ -25,12 +25,11 @@ import { LogoImage } from "../Logo";
 import { Cabinet } from "../Cabinet";
 import { Reveal } from "../Reveal";
 import TiltedCard from "../TiltedCard";
-import { FortuneName, PrintSlip, SlipBack, SlipFront, useGuideQr, type SlipData } from "../Slip";
+import { FortuneName, PrintSlip, SlipFront, type SlipData } from "../Slip";
 import { FORTUNE_EN, tr, type Lang } from "@/lib/i18n";
 import { LangProvider, LangToggle } from "@/lib/useLang";
 import { Scatter } from "../Scatter";
 import { TitleVideo } from "../TitleVideo";
-import { ResultQr } from "../ResultQr";
 
 type Screen = "idle" | "about" | "ai" | "pick" | "reveal" | "result";
 
@@ -46,7 +45,6 @@ export function KioskApp() {
   const [draw, setDraw] = useState<{ fortune: string; win: boolean } | null>(null);
   const [slip, setSlip] = useState<SlipData | null>(null);
   const [revealDone, setRevealDone] = useState(false);
-  const [showBack, setShowBack] = useState(false);
   const [aiReady, setAiReady] = useState(false);
   const [idleVideo, setIdleVideo] = useState(true);
   const [idleReady, setIdleReady] = useState(false);
@@ -59,7 +57,6 @@ export function KioskApp() {
   const [lang, setLang] = useState<Lang>("ja");
   const t = (ja: string) => tr(lang, ja);
   const en = lang === "en";
-  const qr = useGuideQr();
   const mon = useRef<MonitorState>(EMPTY_MONITOR);
 
   useEffect(() => {
@@ -87,7 +84,6 @@ export function KioskApp() {
     setDraw(null);
     setSlip(null);
     setRevealDone(false);
-    setShowBack(false);
   }, []);
 
   // Each time the start screen comes back, play the intro again; replay it every 45 s while idle.
@@ -463,16 +459,9 @@ export function KioskApp() {
               scaleOnHover={1.03}
               glare={0.35}
               shadow={0.55}
-              flipped={showBack}
-              onFlip={(f) => {
-                sfx.tap();
-                setShowBack(f);
-              }}
-              backContent={<SlipBack data={slip} qr={qr} />}
             >
               <SlipFront data={slip} />
             </TiltedCard>
-            <p className="fliphint">{t("タップで裏返す")}</p>
           </div>
           <aside className="resside">
             <p className="reslabel">{t("あなたの運勢は")}</p>
@@ -492,19 +481,13 @@ export function KioskApp() {
                 <TitleVideo key={"win" + slip.no} slug="win" label={t("マグカップ当選！")} fallback={<b>{t("マグカップ当選！")}</b>} />
                 {t("スタッフにお声がけください")}
               </div>
-            ) : (
-              <p className="resmsg">{t("裏面の「AIを仕事で使うコツ」もぜひ読んでみてください。")}</p>
-            )}
+            ) : null}
             <p className="resprint">{t(st.autoPrint ? "印刷しています。プリンターからお受け取りください。" : "スタッフが印刷してお渡しします。")}</p>
             <div className="resbtns">
-              <button className="btn big" onClick={() => (sfx.tap(), setShowBack((b) => !b))}>
-                {t(showBack ? "表を見る" : "裏（AIミニ解説）を見る")}
-              </button>
               <button className="btn big primary" onClick={() => (sfx.tap(), reset())}>
                 {t("終わる")}
               </button>
             </div>
-            <ResultQr slip={slip} />
             <a className="linkbtn homelink" href="/" onClick={() => sfx.tap()}>
               <span aria-hidden>⌂</span> <b>{t("ホームへ戻る")}</b>
             </a>
@@ -512,7 +495,7 @@ export function KioskApp() {
         </main>
       )}
 
-      <PrintSlip data={slip} qr={qr} />
+      <PrintSlip data={slip} />
     </div>
     </LangProvider>
   );
