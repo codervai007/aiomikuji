@@ -25,6 +25,11 @@ AIおみくじ ブース（HTML・CSS・JavaScript だけの版）
   index.html    3つの画面への入口
   omikuji.html?test=win  当たりのテスト（記録されません）
 
+■ 結果のQRコード（通信なし）
+  結果画面のキツネのQRコードには、おみくじの文そのものが入っています。
+  スマホのカメラで読み取ると、運勢と文がスマホに表示されます（インターネット不要）。
+  ※ リンクではなく文字なので、表示のされ方は機種によって少し違います。
+
 ■ データ
   設定・アンケート記録は、このパソコンの Chrome の中だけに保存されます。
   イベント後はスタッフ設定の「CSVを保存」で書き出してください。
@@ -35,7 +40,7 @@ AIおみくじ ブース（HTML・CSS・JavaScript だけの版）
 
 ■ フォルダの中身
   css/     見た目
-  js/      動き（core.js：抽選・保存・音 / kiosk.js：おみくじ画面 / effects.js：演出
+  js/      動き（qrcode.min.js：QRコード作成 / core.js：抽選・保存・音 / kiosk.js：おみくじ画面 / effects.js：演出
            monitor.js / staff.js / home.js / lines.js：おみくじの文章）
   media/   動画・画像・音
   fonts/   フォント（使う文字だけを収録。ライセンスは fonts/OFL-*.txt）

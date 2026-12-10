@@ -157,7 +157,8 @@
     終わる: "Finish", ホームへ戻る: "Back to home",
     AIおみくじ: "AI Omikuji", 運勢: "Fortune", 仕事運: "Work", 健康運: "Health", ひとこと: "Message", 適職運: "Career match",
     "当たり！": "WIN!", マグカップ当選: "Mug prize", この紙をスタッフにお見せください: "Show this slip to a staff member",
-    相談窓口: "Contact", "IT統括部 アプリケーションサポート": "IT Division, Application Support",
+    相談窓口: "Contact", スマホで結果を見る: "See it on your phone",
+    "カメラで読み取ると、文がスマホに出ます": "Scan it with your camera", "IT統括部 アプリケーションサポート": "IT Division, Application Support",
   };
   /** The English for a Japanese UI string (unchanged when there is none, e.g. a custom job type). */
   OMK.tr = function (lang, ja) {

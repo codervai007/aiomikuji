@@ -126,10 +126,40 @@
     return '<aside class="resside"><p class="reslabel">' + t("あなたの運勢は") + '</p><div data-title-fortune></div>' +
       (en() ? '<p class="resen">' + OMK.FORTUNE_EN[s.fortune].name + "</p>" : "") +
       (s.win ? '<div class="reswin"><div data-title-win></div>' + t("スタッフにお声がけください") + "</div>" : "") +
-      '<p class="resprint">' + t(st.autoPrint ? "印刷しています。プリンターからお受け取りください。" : "スタッフが印刷してお渡しします。") + "</p>" +
+      '<div class="resbottom">' + qrHtml() + '<div class="resfoot"><p class="resprint">' + t(st.autoPrint ? "印刷しています。プリンターからお受け取りください。" : "スタッフが印刷してお渡しします。") + "</p>" +
       '<div class="resbtns"><button class="btn big primary" data-act="finish">' + t("終わる") + "</button></div>" +
-      '<a class="linkbtn homelink" href="index.html"><span aria-hidden="true">⌂</span> <b>' + t("ホームへ戻る") + "</b></a></aside>";
+      '<a class="linkbtn homelink" href="index.html"><span aria-hidden="true">⌂</span> <b>' + t("ホームへ戻る") + "</b></a></div></div></aside>";
   }
+  /* ---------- QR code with the fortune itself in it (works with no internet) ---------- */
+  var FOX_FACE = '<svg class="qrface" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff"/>' +
+    '<path d="M22 30 L30 8 L44 26 Z" fill="#fff" stroke="#e0562a" stroke-width="3" stroke-linejoin="round"/><path d="M78 30 L70 8 L56 26 Z" fill="#fff" stroke="#e0562a" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M27 26 L31 15 L38 24 Z M73 26 L69 15 L62 24 Z" fill="#ff8a5c"/><path d="M50 24 C70 24 80 36 80 50 C80 62 70 70 60 74 L50 82 L40 74 C30 70 20 62 20 50 C20 36 30 24 50 24 Z" fill="#fff" stroke="#e0562a" stroke-width="3"/>' +
+    '<path d="M33 47 Q38 42 43 47 M57 47 Q62 42 67 47" fill="none" stroke="#2a1a12" stroke-width="3.4" stroke-linecap="round"/><path d="M31 40 Q36 35 42 38 M69 40 Q64 35 58 38" fill="none" stroke="#e0562a" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="50" cy="35" r="3" fill="#e0562a"/><path d="M46 60 Q50 57 54 60 Q52 65 50 65 Q48 65 46 60 Z" fill="#2a1a12"/><ellipse cx="34" cy="58" rx="5" ry="3" fill="#ffb3a0" opacity=".8"/><ellipse cx="66" cy="58" rx="5" ry="3" fill="#ffb3a0" opacity=".8"/></svg>';
+  function qrHtml() {
+    if (!window.QRCode) return "";
+    return '<div class="resqr offline"><div class="qrfox"><svg class="qrears" viewBox="0 0 200 60" aria-hidden="true"><path d="M18 60 L40 4 Q44 -2 50 4 L86 60 Z" fill="#ff7a3d"/><path d="M34 60 L44 22 L66 60 Z" fill="#fff1e6"/><path d="M182 60 L160 4 Q156 -2 150 4 L114 60 Z" fill="#ff7a3d"/><path d="M166 60 L156 22 L134 60 Z" fill="#fff1e6"/></svg>' +
+      '<div class="qrbox"><img data-qr alt="' + t("スマホで結果を見る") + '">' + FOX_FACE + '</div><svg class="qrtail" viewBox="0 0 60 120" aria-hidden="true"><path d="M4 110 C40 100 58 70 50 38 C46 20 34 8 22 4 C34 22 30 40 18 52 C8 62 2 84 4 110 Z" fill="#ff7a3d"/><path d="M22 4 C34 8 44 18 48 30 C40 26 32 26 26 30 C30 20 28 12 22 4 Z" fill="#fff1e6"/></svg></div>' +
+      "<p><b>" + t("スマホで結果を見る") + "</b>" + t("カメラで読み取ると、文がスマホに出ます") + "</p></div>";
+  }
+  /** The fortune as plain text, so a phone shows it straight from the QR code with no website. */
+  function qrText() {
+    var s = S.slip, tx = textFor(s);
+    var head = t("AIおみくじ") + "　" + no(s.no) + "\n" + t("運勢") + (en() ? ": " + s.fortune + " (" + OMK.FORTUNE_EN[s.fortune].name + ")" : "：" + s.fortune);
+    var body = linesOf(tx).map(function (k) { return t(k) + (en() ? ": " : "：") + tx[k]; });
+    if (s.win) body.push(en() ? "★ You won a mug! Show this to a staff member." : "★ マグカップ当選！スタッフにお見せください");
+    return [head].concat(body, ["IT Connect Fes 2026"]).join("\n");
+  }
+  function fillQr() {
+    var img = root.querySelector("[data-qr]");
+    if (!img) return;
+    // Level Q keeps the code readable with the fox face on top of it.
+    window.QRCode.toDataURL(qrText(), { errorCorrectionLevel: "Q", margin: 1, width: 600, color: { dark: "#2a1209", light: "#ffffff" } }, function (err, url) {
+      if (err) img.closest(".resqr").remove();
+      else img.src = url;
+    });
+  }
+
   /** 日本語/English on the result screen: change the words only (the fire titles and confetti keep going). */
   function relangResult() {
     root.lang = S.lang;
@@ -143,6 +173,7 @@
     if (keep[1]) side.querySelector("[data-title-win]").replaceWith(keep[1]);
     var pr = root.querySelector(".printarea");
     if (pr) pr.outerHTML = printHtml();
+    fillQr();
   }
   /** Black-and-white layout for an 80 mm thermal printer; only shown when printing. */
   function printHtml() {
@@ -389,6 +420,7 @@
   function enterResult() {
     var s = S.slip, info = OMK.FORTUNE_INFO[s.fortune];
     OMK.tilt(root.querySelector(".resslip .tc"), { amp: 10, scale: 1.03, glare: 0.35, shadow: 0.55 });
+    fillQr();
     stops.push(OMK.titleVideo(root.querySelector("[data-title-fortune]"), info.slug, s.fortune, '<p class="resluck t3d ' + info.slug + '">' + s.fortune + "</p>"));
     var w = root.querySelector("[data-title-win]");
     if (w) stops.push(OMK.titleVideo(w, "win", t("マグカップ当選！"), "<b>" + t("マグカップ当選！") + "</b>"));
