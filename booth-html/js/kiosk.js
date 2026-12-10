@@ -324,32 +324,72 @@
     pushMon({ prompt: prompt });
     setStep(2, "done", "差し込み完了");
 
+    // The prepared lines, checked. Used as is, or when the AI doesn't answer in time.
     var text = OMK.templateText(S.dept, match, S.lang);
-    pushMon({ answer: text });
-    setStep(3, "done", "用意した文章");
     var parsed = OMK.parseFortune(text, S.lang);
-    var err = OMK.checkFortune(parsed, match, S.lang);
-    if (err) {
-      parsed = OMK.parseFortune(OMK.templateText(S.dept, match, S.lang), S.lang);
-      pushMon({ checks: "確認NG（" + err + "）→ 安全な文章に差し替えて印刷" });
-      setStep(4, "warn", "差し替え");
-    } else {
-      pushMon({ checks: "確認OK：全項目そろい・文字数OK・不適切な表現なし" });
-      setStep(4, "done", "印刷");
-    }
-    pushMon({ phase: "done" });
+    if (OMK.checkFortune(parsed, match, S.lang)) parsed = OMK.parseFortune(OMK.templateText(S.dept, match, S.lang), S.lang);
     // The fortune in the other language too, so 日本語/English still works after the draw.
     var other = S.lang === "en" ? "ja" : "en", alt = {};
     alt[S.lang] = parsed;
     alt[other] = OMK.parseFortune(OMK.templateText(S.dept, match, other), other);
-    S.slip = { fortune: fortune, text: parsed, alt: alt, win: win, no: n };
+    S.slip = { fortune: fortune, text: parsed, alt: alt, win: win, no: n, by: "lines" };
+
+    var usePrepared = function (why) {
+      pushMon({ answer: text });
+      setStep(3, "done", why ? "用意した文章（" + why + "）" : "用意した文章");
+      pushMon({ checks: "確認OK：全項目そろい・文字数OK・不適切な表現なし", phase: "done" });
+      setStep(4, "done", "印刷");
+    };
+    S.aiWait = null;
+    if (!st.flowUrl) {
+      usePrepared("");
+    } else {
+      // Ask the Power Automate flow while the reveal video plays (about 10 s).
+      setStep(3, "run", "Power Automate（生成AI）に問い合わせ中…");
+      var slip = S.slip, lang = S.lang;
+      var req = { fortune: fortune, age: S.age || "未回答", gender: S.gender, job: S.dept || "未回答", match: match, lang: lang, no: n };
+      S.aiWait = OMK.askFlow(st.flowUrl, req, 8000).then(function (res) {
+        if (S.slip !== slip) return;
+        if (!match) delete res.lines[OMK.MATCH_KEY];
+        var err = OMK.checkFortune(res.lines, match, lang);
+        if (err) {
+          pushMon({ answer: res.raw.slice(0, 600) });
+          setStep(3, "done", "生成AI（Power Automate）");
+          pushMon({ checks: "確認NG（" + err + "）→ 用意した安全な文章に差し替えて印刷", phase: "done" });
+          setStep(4, "warn", "差し替え");
+          return;
+        }
+        slip.text = slip.alt[lang] = res.lines;
+        slip.by = "ai";
+        pushMon({ answer: linesText(res.lines, lang) });
+        setStep(3, "done", "生成AI（Power Automate）");
+        pushMon({ checks: "確認OK：全項目そろい・文字数OK・不適切な表現なし", phase: "done" });
+        setStep(4, "done", "印刷");
+      }, function (e) {
+        if (S.slip === slip) usePrepared(String(e.message || e).slice(0, 40));
+      }).then(function () { if (S.slip === slip) S.aiWait = null; });
+    }
 
     later(function () { S.screen = "reveal"; render(); }, 60);
   }
   function onRevealDone() {
     if (S.screen !== "reveal") return;
+    // Still waiting for the AI (it gives up after 8 s): show 「おみくじを作っています…」 meanwhile.
+    if (S.aiWait) {
+      root.insertAdjacentHTML("beforeend", '<div class="waiting">' + t("おみくじを作っています…") + "</div>");
+      var w = S.aiWait;
+      w.then(function () {
+        if (S.screen !== "reveal") return;
+        S.screen = "result";
+        render();
+      });
+      return;
+    }
     S.screen = "result";
     render();
+  }
+  function linesText(o, lang) {
+    return linesOf(o).map(function (k) { return OMK.tr(lang, k) + (lang === "en" ? ": " : "：") + o[k]; }).join("\n");
   }
 
   /* ---------- reveal: draw clip → fortune clip → (mug winners) win clip ---------- */

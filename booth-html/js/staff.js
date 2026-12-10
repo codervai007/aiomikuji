@@ -39,6 +39,11 @@
       '<label class="toggle"><input type="checkbox" data-k="autoPrint"' + (st.autoPrint ? " checked" : "") + "> 結果画面で自動印刷する</label>" +
       '<a class="btn" href="omikuji.html?test=win" target="_blank" rel="noreferrer">当たりをテストする（記録されません）</a></div>' +
       '<p class="small">start-booth.bat で起動すると、印刷ダイアログなしで既定のプリンター（80mmサーマル推奨）に出ます。</p></section>' +
+      '<section class="staff open"><h3 style="margin-top:8px">生成AI（Power Automate）</h3>' +
+      '<p class="small">フローの「HTTP 要求の受信時」のURLを貼り付けると、おみくじの文をAIが書きます。空欄なら用意した文章だけを使います。8秒以内に返事がないときも用意した文章を使います。</p>' +
+      '<div class="srow"><label style="flex:1 1 420px">フローのURL <input type="url" data-flow placeholder="https://…" value="' + esc(st.flowUrl) + '" style="width:100%"></label>' +
+      '<button class="ghost" type="button" data-flowtest>接続テスト</button></div>' +
+      '<pre class="small" data-flowout style="white-space:pre-wrap;margin:8px 0 0" hidden></pre></section>' +
       '<section class="staff open"><p class="small">当たり確率 ＝ 残りのマグカップ ÷ 残りの想定来場者。1日を通して均等に当たりが出ます。設定はこの端末だけに保存されます。</p>' +
       '<div class="srow"><label>想定来場者 <input type="number" min="1" data-k="expected" value="' + st.expected + '"></label>' +
       '<label>マグカップ数 <input type="number" min="0" max="50" data-k="mugs" value="' + st.mugs + '"></label>' +
@@ -59,6 +64,27 @@
     });
     q("[data-k=mugs]").addEventListener("input", function (e) {
       save(function (s) { s.mugs = Math.min(50, Math.max(0, Number(e.target.value) || 0)); return s; });
+    });
+    q("[data-flow]").addEventListener("change", function (e) {
+      var v = e.target.value.trim();
+      save(function (s) { s.flowUrl = v; return s; });
+      if (v && !st.flowUrl) flowOut("URLは https:// で始まる必要があります。", true);
+    });
+    q("[data-flowtest]").addEventListener("click", function () {
+      var v = q("[data-flow]").value.trim();
+      save(function (s) { s.flowUrl = v; return s; });
+      if (!st.flowUrl) return flowOut("URLを入力してください（https:// で始まるもの）。", true);
+      flowOut("送信中…（最大8秒）");
+      var sample = { fortune: "大吉", age: "30代", gender: "回答しない", job: "営業系", match: "IT・エンジニア系", lang: "ja", no: 1 };
+      var t0 = Date.now();
+      OMK.askFlow(st.flowUrl, sample, 8000).then(function (res) {
+        var sec = ((Date.now() - t0) / 1000).toFixed(1), err = OMK.checkFortune(res.lines, sample.match, "ja");
+        var lines = Object.keys(res.lines).map(function (k) { return k + "：" + res.lines[k]; }).join("\n");
+        flowOut((err ? "返事は来ましたが、使えない内容です（" + err + "）。\n" : "OK（" + sec + "秒）。この文がおみくじに使われます。\n") +
+          (lines || "（仕事運・健康運・ひとこと が見つかりません）") + "\n\n受け取った内容：\n" + res.raw.slice(0, 800), !!err);
+      }, function (e) {
+        flowOut("つながりませんでした：" + (e.message || e) + "\n・URLが正しいか\n・フローがオンになっているか\n・「応答」アクションに Access-Control-Allow-Origin: * があるか\n・このPCがインターネットにつながっているか", true);
+      });
     });
     q("[data-reset]").addEventListener("click", function (e) {
       if (!armed) {
@@ -100,6 +126,12 @@
     drawTally();
   }
 
+  function flowOut(text, bad) {
+    var el = root.querySelector("[data-flowout]");
+    el.hidden = false;
+    el.textContent = text;
+    el.style.color = bad ? "#ff8a80" : "";
+  }
   function drawProb() {
     var el = root.querySelector("[data-prob]");
     if (!el) return;

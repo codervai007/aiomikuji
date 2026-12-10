@@ -138,6 +138,49 @@
     return bad ? "不適切な表現「" + bad + "」を検出" : "";
   };
 
+  /* ---------- Power Automate: the fortune written by AI ---------- */
+  var KEY_ALIASES = { 仕事運: ["仕事運", "work"], 健康運: ["健康運", "health"], ひとこと: ["ひとこと", "message"], 適職運: ["適職運", "career", "career match"] };
+  /** Turns whatever the flow returned (JSON, JSON inside a string, or "仕事運：…" lines) into fortune lines. */
+  OMK.readFlowAnswer = function (raw, lang) {
+    var v = raw;
+    for (var i = 0; i < 4 && typeof v === "string"; i++) {
+      var t = v.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
+      try { v = JSON.parse(t); } catch (e) { return OMK.parseFortune(t, lang); }
+    }
+    if (!v || typeof v !== "object") return {};
+    // Unwrap {"text": "..."} or {"body": {...}} from the prompt action or the Response action.
+    ["text", "body", "result", "output"].forEach(function (k) {
+      if (v[k] != null && !v["仕事運"] && !v.work && !v.Work) v = OMK.readFlowAnswer(v[k], lang);
+    });
+    var o = {}, low = {};
+    Object.keys(v).forEach(function (k) { low[k.toLowerCase()] = v[k]; });
+    Object.keys(KEY_ALIASES).forEach(function (k) {
+      KEY_ALIASES[k].forEach(function (a) { if (!o[k] && typeof low[a] === "string" && low[a].trim()) o[k] = low[a].trim(); });
+    });
+    return o;
+  };
+  /**
+   * Asks the flow for this visitor's fortune. Resolves with { lines, raw } or rejects
+   * (no URL, no network, not allowed, slower than `ms`).
+   * Sent as text/plain so the browser sends it straight away (no pre-check the flow can't answer).
+   */
+  OMK.askFlow = function (url, data, ms) {
+    if (!url) return Promise.reject(new Error("no flow URL"));
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, ms || 8000);
+    return fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(data), signal: ctl.signal })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      })
+      .then(function (raw) {
+        clearTimeout(timer);
+        return { lines: OMK.readFlowAnswer(raw, data.lang), raw: raw };
+      }, function (e) {
+        clearTimeout(timer);
+        throw e.name === "AbortError" ? new Error((ms || 8000) / 1000 + "秒以内に返事がありません") : e;
+      });
+  };
+
   /* ---------- English ---------- */
   var EN = {
     当たり残り: "Prizes left", タッチしてスタート: "Touch to start", "IT Connect Fes 2026 ・ IT統括部": "IT Connect Fes 2026 ・ IT Division",
@@ -172,7 +215,7 @@
 
   /* ---------- settings and survey log (localStorage) ---------- */
   var SETTINGS_KEY = "omikuji-booth-v3";
-  OMK.DEFAULTS = { expected: 200, mugs: 10, drawn: 0, won: 0, depts: OMK.DEFAULT_DEPTS.slice(), deptsV: 2, log: [], sound: true, autoPrint: false };
+  OMK.DEFAULTS = { expected: 200, mugs: 10, drawn: 0, won: 0, depts: OMK.DEFAULT_DEPTS.slice(), deptsV: 2, log: [], sound: true, autoPrint: false, flowUrl: "" };
 
   function sanitize(raw) {
     raw = raw && typeof raw === "object" ? raw : {};
@@ -187,6 +230,8 @@
       log: Array.isArray(raw.log) ? raw.log.slice(-3000) : [],
       sound: raw.sound !== false,
       autoPrint: raw.autoPrint === true,
+      // Power Automate flow (HTTP trigger) that writes the fortune with AI. Empty = prepared lines only.
+      flowUrl: typeof raw.flowUrl === "string" && /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(raw.flowUrl.trim()) ? raw.flowUrl.trim() : "",
     };
   }
   OMK.loadSettings = function () {
